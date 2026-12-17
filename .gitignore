@@ -13,3 +13,10 @@
 # Video files are excluded from this repository
 /SourceFootage/
 /Assets/StreamingAssets/*.mp4
+
+# Generated Android build workspace
+/.utmp/
+
+# Private Android signing key
+/BuildSupport/quest-debug.keystore
+
