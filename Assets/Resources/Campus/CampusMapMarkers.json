@@ -1,0 +1,10 @@
+{
+  "markers": [
+    {"id":"block-f", "name":"Block F", "description":"Explore Block F floors, classrooms and walkways.", "blockId":"F", "placed":false, "x":0, "y":0},
+    {"id":"block-h", "name":"Block H", "description":"Block H", "placed":false, "x":0, "y":0},
+    {"id":"football", "name":"Football Field", "description":"Football field", "placed":false, "x":0, "y":0},
+    {"id":"futsal", "name":"Futsal Field", "description":"Futsal field", "placed":false, "x":0, "y":0},
+    {"id":"pool", "name":"Swimming Pool", "description":"Swimming pool", "placed":false, "x":0, "y":0},
+    {"id":"basketball", "name":"Basketball Court", "description":"Basketball court", "placed":false, "x":0, "y":0}
+  ]
+}

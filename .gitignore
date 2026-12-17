@@ -1,0 +1,15 @@
+# Unity generated files
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Bb]uilds/
+*.csproj
+*.sln
+*.slnx
+.vs/
+
+# Video files are excluded from this repository
+/SourceFootage/
+/Assets/StreamingAssets/*.mp4
