@@ -2,20 +2,22 @@
 
 # Virtual Campus Tour — HELP University
 
-**Standalone 360° VR Campus Exploration for Meta Quest 3**  
+**360° VR Campus Exploration for Meta Quest 3 (PCVR via USB-C)**  
 *BCS304 Final Year Project · Official Title: Virtual Campus Tour using VR Technology*
 
 ![Status](https://img.shields.io/badge/Status-Completed-0F766E?style=flat-square)
 ![Unity 6](https://img.shields.io/badge/Unity-6-0F2744?style=flat-square&logo=unity&logoColor=white)
 ![Meta Quest 3](https://img.shields.io/badge/Meta%20Quest-3-0467DF?style=flat-square&logo=meta&logoColor=white)
+![Connection](https://img.shields.io/badge/Link-USB--C%20Quest%20Link-1E3A5F?style=flat-square)
 ![C#](https://img.shields.io/badge/Logic-C%23-239120?style=flat-square)
 ![ShaderLab](https://img.shields.io/badge/Shader-ShaderLab-2563EB?style=flat-square)
 ![Insta360 X5](https://img.shields.io/badge/Capture-Insta360%20X5-1E3A5F?style=flat-square)
 ![HELP University](https://img.shields.io/badge/HELP%20University-BCS304%20FYP-0F2744?style=flat-square)
 
-An interactive **360° VR campus tour** of **HELP University (Subang 2 Campus)** built in **Unity 6** with **C#**, **ShaderLab**, and **Insta360 X5** footage—engineered for zero-buffer, offline standalone playback on **Meta Quest 3**.
+An interactive **360° VR campus tour** of **HELP University (Subang 2 Campus)** built in **Unity 6** with **C#**, **ShaderLab**, and **Insta360 X5** footage—running locally on a laptop and streamed live to **Meta Quest 3** via **USB-C (Meta Quest Link)** with zero Wi-Fi required.
 
 [Preview](#preview) · [Overview](#overview--objectives) · [Features](#key-features) · [Tech Stack](#tech-stack) · [Structure](#repository-structure) · [Setup](#getting-started) · [Team](#team)
+
 </div>
 
 
@@ -25,16 +27,16 @@ An interactive **360° VR campus tour** of **HELP University (Subang 2 Campus)**
 
 ## Overview & Objectives
 
-Navigating a multi-building university campus for the first time can be disorienting for prospective students, parents, and international visitors who cannot attend an in-person tour. **Virtual Campus Tour** turns real-world 360° campus capture into a lightweight, self-contained **Meta Quest 3** experience designed to work reliably in any event venue or orientation booth.
+Navigating a multi-building university campus for the first time can be disorienting for prospective students, parents, and international visitors who cannot attend an in-person tour. **Virtual Campus Tour** turns real-world 360° campus capture into a local **Unity 6** VR experience displayed on **Meta Quest 3** over a wired **USB-C (Meta Quest Link)** connection—reliable in any event venue or orientation booth without depending on internet access.
 
 | Coverage | Engine | Capture | Deployment |
 | :---: | :---: | :---: | :---: |
-| **Full University Campus** | **Unity 6** | **Insta360 X5** | **Offline Standalone APK** |
+| **Full University Campus** | **Unity 6** | **Insta360 X5** | **Local PCVR (USB-C / Quest Link)** |
 
 **Core Objectives**
 
 - **Accessible Exploration:** Deliver realistic, on-location 360° visuals of **HELP University** buildings, floors, classrooms, offices, and common facilities directly inside VR without requiring a physical walkthrough.
-- **Standalone Offline Reliability:** Load and play campus video assets locally on **Meta Quest 3** from `Assets/StreamingAssets/`—eliminating reliance on venue Wi-Fi, external servers, or streaming latency.
+- **Offline Local Reliability:** Load and play campus video assets from the host laptop's `Assets/StreamingAssets/` folder and stream directly to **Meta Quest 3** over **USB-C**—eliminating reliance on venue Wi-Fi, external servers, or internet streaming latency.
 - **Frictionless Onboarding:** Keep interaction to a **3-step flow** designed for first-time VR users—put on the headset, pick a destination, and explore immediately with clear spatial guidance.
   
 
@@ -52,8 +54,9 @@ Navigating a multi-building university campus for the first time can be disorien
 
 | Layer | Technology | Role |
 | --- | --- | --- |
-| **Game Engine** | Unity 6 | Scene composition, UI layout, XR integration, and Quest build pipeline |
-| **Target Hardware** | Meta Quest 3 | Standalone offline VR deployment with no PC tether or Wi-Fi required |
+| **Game Engine** | Unity 6 | Scene composition, UI layout, XR integration, and live VR playback |
+| **Target Hardware** | Meta Quest 3 | Head-tracked VR headset connected to a host laptop via USB-C |
+| **VR Connection** | Meta Quest Link (USB-C) | Wired link streaming the live Unity 6 view to the headset with no Wi-Fi required |
 | **Languages & Shaders** | C#, ShaderLab | Hotspot navigation, playback control, and custom 360° spherical rendering |
 | **Media Capture** | Insta360 X5 | On-location equirectangular 360° campus video footage (`.mp4`) |
 | **Development IDE** | Visual Studio | C# scripting, debugging, and Unity project workflows |
@@ -79,36 +82,45 @@ HELP-University-VR-Campus-Tour/
 
 ### Prerequisites
 
-- **Unity 6** (with **Android Build Support**, including OpenJDK, SDK, and NDK, if deploying to **Meta Quest 3**)
+- **Windows laptop / PC** capable of running Unity 6 and Meta Quest Link
+- **Unity 6** matching the exact editor version in `ProjectSettings/ProjectVersion.txt`
+- **Meta Quest 3** headset and a **data-capable USB-C cable** *(charge-only cables will not work for Quest Link)*
+- **Meta Quest Link PC app** installed on the laptop
 - **Git**
-- Local copies of the **processed tour `.mp4` files** and **original Insta360 footage** (distributed separately outside Git)
-- **Meta Quest 3** headset with Developer Mode enabled *(optional; required only for on-device deployment)*
+- **Processed 360° tour `.mp4` files** *(distributed separately outside Git)*
+- **Original Insta360 footage** *(optional — only needed if re-editing or re-exporting scenes)*
+- **Visual Studio** *(optional — recommended if editing C# scripts)*
 
 ### Local Setup
 
 1. **Clone the repository**
    ```bash
-   git clone [https://github.com/NoName9487/HELP-University-VR-Campus-Tour.git](https://github.com/NoName9487/HELP-University-VR-Campus-Tour.git)
+   git clone https://github.com/NoName9487/HELP-University-VR-Campus-Tour.git
    cd HELP-University-VR-Campus-Tour
    ```
 
 2. **Add local video assets**  
-   High-resolution video files are intentionally excluded from Git to keep cloning fast and stay within GitHub's file-size and storage limits. Before opening or building the project, copy the files into their local folders:
-   - Place the processed **360° tour `.mp4` files** in `Assets/StreamingAssets/`
-   - Place the matching **original Insta360 footage** in `SourceFootage/`
+   High-resolution video files are excluded from Git to keep cloning fast and stay within GitHub storage limits.
+   - **Required to run:** Copy the processed 360° tour `.mp4` files into `Assets/StreamingAssets/` *(keeping the original filenames expected by the project)*.
+   - **Optional (editing only):** Place the matching original Insta360 footage in `SourceFootage/`.
 
 3. **Open in Unity 6**  
-   Launch **Unity Hub** → click **Add** → select the cloned repository folder and open it with **Unity 6**. Wait for Unity to import `Packages/` and `ProjectSettings/` and finish compiling shaders.
+   Launch **Unity Hub** → **Add** → **Add project from disk** → select the cloned folder, then open it with the matching **Unity 6** version. Wait for Unity to import `Packages/` and `ProjectSettings/` and finish compiling shaders.
 
-4. **Test or deploy to Meta Quest 3**
-   - **Editor preview:** Press **Play** in the Unity Editor to test 360° scenes, hotspot transitions, and UI navigation.
-   - **Standalone headset build:** Switch the target platform to **Android**, enable **Developer Mode** on your Meta Quest 3, connect via USB, and run **Build and Run** for offline standalone playback.
+4. **Connect Meta Quest 3 via USB-C**  
+   1. Plug the **Meta Quest 3** into the laptop using a **data-capable USB-C cable**.
+   2. Open the **Meta Quest Link** app on the laptop.
+   3. Put on the headset, approve the USB connection prompt if shown, and launch **Quest Link** so the headset connects to the laptop.
+
+5. **Run the tour from Unity**  
+   Open the main/entry scene inside `Assets/`, then press **Play** in the Unity Editor. The 360° campus tour will render live inside the **Meta Quest 3** with head and controller tracking—no Wi-Fi required.
 
 ## Future Enhancements
 
-The core VR campus tour is complete and runs fully offline on **Meta Quest 3**. Potential post-project extensions include:
+The core VR campus tour is complete and runs locally from **Unity 6** to **Meta Quest 3** via **USB-C** with no Wi-Fi required. Potential post-project extensions include:
 
-- **Cloud / CDN Asset Delivery:** Optional remote delivery or adaptive compressed video streaming to reduce the local storage footprint on headset builds.
+- **Standalone On-Device Build:** Package and optimize scenes and `.mp4` assets as a standalone Quest 3 APK so the tour can run untethered without a host laptop.
+- **Cloud / CDN Asset Delivery:** Optional remote delivery or adaptive compressed video streaming to reduce the local storage footprint.
 - **Additional Orientation & Accessibility Cues:** Expanded guided markers, multi-language interface labels, and optional comfort/caption toggles to further assist first-time and international visitors.
 
 ## Team
@@ -118,4 +130,4 @@ The core VR campus tour is complete and runs fully offline on **Meta Quest 3**. 
 | Contributor | Role |
 | --- | --- |
 | **Chai Wei Sheng** ([@Cwei12345](https://github.com/Cwei12345)) | Project Co-Author & Developer |
-| **Lim Ye Zu** | Project Co-Author & Developer |
+| **Lim Ye Zu** ([@NoName9487](https://github.com/NoName9487)) | Project Co-Author & Developer |
