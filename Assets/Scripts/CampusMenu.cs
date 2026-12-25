@@ -80,6 +80,7 @@ namespace FLH27
             OpenMap();
             menuReady = true;
             MaybeShowFirstRunControls();
+            BeginWelcome();
         }
 
         public void ConfigureMode()
@@ -95,6 +96,7 @@ namespace FLH27
                 rect.localScale = Vector3.one;
             }
             foreach (var box in Canvas.GetComponentsInChildren<BoxCollider>(true)) box.enabled = viewer.IsVR;
+            ProFitShade();
             if (menuReady) MaybeShowFirstRunControls();
         }
         public void PlaceInFront()
@@ -139,6 +141,7 @@ namespace FLH27
             if (floor == null) return;
             screen = Page.Locations; page = 0; Draw();
         }
+        void OpenFloor(CampusFloor item) { floor = item; screen = Page.Locations; page = 0; Draw(); }
         public bool ChooseLocation(string id)
         {
             if (floor == null) return false;
@@ -173,6 +176,8 @@ namespace FLH27
         void Draw()
         {
             Clear();
+            ApplyLook();
+            if (proHint != null) proHint.SetActive(false);
             navigation.gameObject.SetActive(screen != Page.Controls);
             controlsTopButton.gameObject.SetActive(screen != Page.Controls);
             controlsTopBack.gameObject.SetActive(screen == Page.Controls);
@@ -185,7 +190,9 @@ namespace FLH27
             bool facilities = screen == Page.Facilities || screen == Page.Facility;
             mapTab.image.color = facilities ? Color.clear : new Color(.12f,.35f,.57f);
             facilitiesTab.image.color = facilities ? new Color(.12f,.35f,.57f) : Color.clear;
-            if (screen != Page.Blocks && screen != Page.Facilities) Btn("<  Back", content, 1050, 176, 160, 35, Back, 16);
+            if (pro) ProTabs(facilities);
+            if (pro && screen != Page.Blocks && screen != Page.Facilities) ControlsButton("‹  Back", content, 1055, 152, 180, 46, Back, 17);
+            else if (screen != Page.Blocks && screen != Page.Facilities) Btn("<  Back", content, 1050, 176, 160, 35, Back, 16);
             if (screen == Page.Blocks)
             {
                 Header("Explore the Campus Map", "Select a block to start your virtual tour", "CAMPUS MAP");
@@ -203,11 +210,15 @@ namespace FLH27
                 Header(block.name + " · Choose a Floor", "Select the floor you want to explore", "MAP  /  " + block.name.ToUpperInvariant());
                 var floors = block.floors ?? Array.Empty<CampusFloor>();
                 if (floors.Length == 0) Empty("Floor details are not available yet", "This block's floor and room list has not been added.");
+                if (pro) floors = ProFloors(floors);
                 for (int i = page*4; i < Mathf.Min(floors.Length,page*4+4); ++i)
                 {
                     var item = floors[i];
-                    string count = Array.FindAll(item.locations ?? Array.Empty<CampusLocation>(), place => !string.IsNullOrEmpty(place.video)).Length + " places to explore";
-                    Card(item.name, item.description + "\n" + count, block.art, item.thumbnail, 85+(i%4)*283, 232, 260, 340, "Choose floor →", () => ChooseFloor(item.id));
+                    int count = Array.FindAll(item.locations ?? Array.Empty<CampusLocation>(), place => !string.IsNullOrEmpty(place.video)).Length;
+                    bool spacious = item.spaciousCard || pro;
+                    string text = spacious ? item.description : item.description + "\n" + count + " places to explore";
+                    string badge = spacious ? count + (count == 1 ? " place" : " places") : null;
+                    Card(item.name, text, block.art, item.thumbnail, 85+(i%4)*283, 232, 260, 340, "Choose floor →", () => OpenFloor(item), badge: badge);
                 }
                 Pagination(floors.Length, 4);
                 Footer("Every added classroom and walkway on this floor appears in the next step.");
@@ -228,13 +239,15 @@ namespace FLH27
             else if (screen == Page.Facilities)
             {
                 Header("Campus Facilities", "Discover spaces for learning, wellbeing and creativity", "FACILITIES");
-                for (int i = page*8; i < Mathf.Min(Catalog.facilities.Length,page*8+8); ++i)
+                if (pro) ProFacilityTiles();
+                for (int i = page*8; !pro && i < Mathf.Min(Catalog.facilities.Length,page*8+8); ++i)
                 {
                     var item = Catalog.facilities[i]; int slot = i%8;
                     Card(item.name, item.description, item.art, FacilityTour(item)?.thumbnail, 64+(slot%4)*290, 219+(slot/4)*180, 276, 166, "", () => ShowFacility(item.id));
                 }
                 Pagination(Catalog.facilities.Length,8); Footer("Select a facility to view its details.");
             }
+            else if (pro) ProFacilityPage();
             else
             {
                 Header(facility.name, facility.description, "FACILITIES  /  " + facility.name.ToUpperInvariant());
@@ -261,8 +274,12 @@ namespace FLH27
         {
             viewer.LoadLocation(location); IsOpen = false; Canvas.gameObject.SetActive(false);
         }
-        void Header(string title, string sub, string trail) { heading.text = title; subtitle.text = sub; }
-        void Footer(string text) => T(text, content, 190, 587, 900, 25, 14, muted, false, TextAnchor.MiddleCenter);
+        void Header(string title, string sub, string trail) { heading.text = title; subtitle.text = sub; ProFitHeading(); }
+        void Footer(string text)
+        {
+            if (proHint != null) proHint.SetActive(true);
+            ProFitHint(T(text, content, 190, 587, 900, 25, pro ? 16 : 14, muted, false, TextAnchor.MiddleCenter));
+        }
         void Empty(string title, string text)
         {
             var box = Box("No floor information", content, 280, 265, 720, 230, card);
@@ -278,8 +295,9 @@ namespace FLH27
             if (page+1 < pages) Btn("›", content, 1231, 370, 40, 52, () => { ++page; Draw(); }, 28);
         }
         void Card(string title, string sub, int index, string thumbnail, float x, float y, float w, float h, string action,
-            UnityEngine.Events.UnityAction clicked, bool available = true)
+            UnityEngine.Events.UnityAction clicked, bool available = true, string badge = null)
         {
+            if (pro) { ProCard(title, sub, index, thumbnail, x, y, w, h, action, clicked, available, badge); return; }
             // Original flat card hierarchy, dimensions, colours and image padding.
             var edge = Box("Card glow",content,x-3,y-3,w+6,h+6,new Color(.15f,.55f,.8f,.45f));
             var rt = Box(title,edge,3,3,w,h,card);
@@ -287,7 +305,9 @@ namespace FLH27
             var focus = rt.gameObject.AddComponent<CampusCardFocus>();
             focus.Initialize(this,title,button,edge,edge.GetComponent<Image>());
             RegisterCard(focus);
-            button.onClick.AddListener(() => { RememberCard(focus); clicked(); });
+            bool effects = CardEffectsOn;
+            if (effects) edge.gameObject.AddComponent<FLHCardEffects>().Initialize(this,focus,edge);
+            button.onClick.AddListener(() => { if (effects) Feedback.Select(); RememberCard(focus); clicked(); });
             Bind(rt,button);
             float photoHeight = h < 200 ? 98 : 168;
             Photo(rt, 0, 0, w, photoHeight, index, thumbnail);
@@ -300,8 +320,19 @@ namespace FLH27
             else
             {
                 bool longTitle = title.Length > 20;
-                T(title, rt, 17, photoHeight+11, w-30, longTitle ? 52 : 37, longTitle ? 20 : 24, ink, true);
-                FitCardText(T(sub, rt, 17, photoHeight+(longTitle ? 68 : 53), w-34, h-photoHeight-(longTitle ? 120 : 105), 16, muted), 14);
+                if (badge != null)
+                {
+                    var tag = Box("Place count", rt, w-98, 12, 86, 28, new Color(.025f,.055f,.105f,.9f));
+                    T(badge, tag, 0, 0, 86, 28, 14, ink, true, TextAnchor.MiddleCenter);
+                    T(title, rt, 17, photoHeight+14, w-34, 34, 24, ink, true);
+                    var details = T(sub, rt, 17, photoHeight+60, w-34, 48, 16, muted, false, TextAnchor.UpperLeft);
+                    details.lineSpacing = 1.15f; FitCardText(details, 14);
+                }
+                else
+                {
+                    T(title, rt, 17, photoHeight+11, w-30, longTitle ? 52 : 37, longTitle ? 20 : 24, ink, true);
+                    FitCardText(T(sub, rt, 17, photoHeight+(longTitle ? 68 : 53), w-34, h-photoHeight-(longTitle ? 120 : 105), 16, muted), 14);
+                }
                 var pill = Box("Card action",rt,15,h-55,w-30,39,new Color(.16f,.26f,.4f,.7f));
                 T(action,pill,6,0,w-42,39,16,ink,false,TextAnchor.MiddleCenter);
             }
@@ -314,13 +345,14 @@ namespace FLH27
             var actual = string.IsNullOrEmpty(thumbnail) ? null : Resources.Load<Texture2D>(thumbnail);
             image.texture = actual != null ? actual : art;
             if (actual == null) image.uvRect = new Rect((index%5)/5f, (2-index/5)/3f,1/5f,1/3f);
+            if (pro) ProPicture(image, index, thumbnail, w / h);
         }
         Button Btn(string text, Transform parent, float x, float y, float w, float h, UnityEngine.Events.UnityAction action, int size)
         {
             var rt = Box(text,parent,x,y,w,h,new Color(.1f,.2f,.33f,.94f));
             var button = rt.gameObject.AddComponent<Button>(); button.targetGraphic = rt.GetComponent<Image>(); button.onClick.AddListener(action);
             var colors = button.colors; colors.highlightedColor = new Color(.55f,.8f,1); colors.pressedColor = new Color(.3f,.6f,.9f); button.colors = colors;
-            T(text,rt,0,0,w,h,size,ink,false,TextAnchor.MiddleCenter); Bind(rt,button); return button;
+            T(text,rt,0,0,w,h,size,ink,false,TextAnchor.MiddleCenter); if (pro) ProButton(button,h); Bind(rt,button); return button;
         }
         void Bind(RectTransform rt, Button button)
         {
@@ -339,7 +371,7 @@ namespace FLH27
         {
             var t=R(value,parent,x,y,w,h).gameObject.AddComponent<Text>(); t.font=font; t.text=value; t.fontSize=size;
             t.fontStyle=bold?FontStyle.Bold:FontStyle.Normal; t.color=color; t.alignment=align; t.raycastTarget=false;
-            t.horizontalOverflow=HorizontalWrapMode.Wrap; t.verticalOverflow=VerticalWrapMode.Truncate; return t;
+            t.horizontalOverflow=HorizontalWrapMode.Wrap; t.verticalOverflow=VerticalWrapMode.Truncate; if (pro) ProText(t,bold); return t;
         }
         static RectTransform R(string name,Transform parent,float x,float y,float w,float h)
         {
@@ -362,6 +394,8 @@ namespace FLH27
         void OnDestroy()
         {
             if(Canvas!=null)Destroy(Canvas.gameObject);
+            if(welcomeCanvas!=null)Destroy(welcomeCanvas.gameObject);
+            DestroyProArt();
             if(rounded!=null){Destroy(rounded.texture);Destroy(rounded);}if(outline!=null){Destroy(outline.texture);Destroy(outline);}
         }
     }

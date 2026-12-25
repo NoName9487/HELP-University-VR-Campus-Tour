@@ -10,6 +10,8 @@ using UnityEngine.XR;
 
 namespace FLH27
 {
+    public enum MenuBackground { CampusPhoto, ReceptionPhoto, RealRoom }
+
     [RequireComponent(typeof(VideoPlayer))]
     public sealed class FLHViewer : MonoBehaviour
     {
@@ -23,6 +25,19 @@ namespace FLH27
         [Tooltip("Initial horizontal look direction; does not modify the source video.")]
         public float initialYaw = 90;
         public bool loop;
+        [Header("Design options - untick to go back to the original design")]
+        [Tooltip("Opening screen with the HELP logo and a Start Tour button.")]
+        public bool welcomeScreen = true;
+        [Tooltip("Menu cards grow slightly, click softly and vibrate the controller when pointed at.")]
+        public bool cardEffects = true;
+        [Tooltip("Polished fonts, colours, cards and spacing for the menu and opening screen.")]
+        public bool professionalLook = true;
+        [Tooltip("Show the campus photo behind the opening screen. Untick to see the classroom instead.")]
+        public bool campusPhoto = true;
+        [Tooltip("Picture behind the menu pages. Real Room is still being tested and currently shows the tour behind the menu.")]
+        public MenuBackground menuBackground = MenuBackground.CampusPhoto;
+        [Tooltip("Gentle movement on the Start Tour button.")]
+        public bool startButtonMotion = true;
         public bool IsVR { get; private set; }
         public bool Ready => player != null && player.isPrepared && hasFrame;
         public bool Playing => (player != null && player.isPlaying) || (SmoothReverse != null && SmoothReverse.Playing);
@@ -548,14 +563,14 @@ namespace FLH27
             {
                 if (keyboard.spaceKey.wasPressedThisFrame) TogglePlay();
                 if (keyboard.rKey.wasPressedThisFrame) ResetView();
-                if (keyboard.escapeKey.wasPressedThisFrame) Menu.Back();
-                if (keyboard.mKey.wasPressedThisFrame) Menu.Toggle();
+                if (keyboard.escapeKey.wasPressedThisFrame && !Menu.SkipWelcome()) Menu.Back();
+                if (keyboard.mKey.wasPressedThisFrame && !Menu.SkipWelcome()) Menu.Toggle();
                 if (keyboard.fKey.wasPressedThisFrame) Screen.fullScreen = !Screen.fullScreen;
             }
             if (IsVR)
             {
                 if (Action("PlayPause").WasPressedThisFrame()) TogglePlay();
-                if (Action("Menu").WasPressedThisFrame()) Menu.Toggle();
+                if (Action("Menu").WasPressedThisFrame() && !Menu.SkipWelcome()) Menu.Toggle();
                 if (Action("Reset").WasPressedThisFrame()) ResetView();
                 LookWithRightStick(Action("Look").ReadValue<Vector2>());
                 Vector2 joystick = Action("Scrub").ReadValue<Vector2>();

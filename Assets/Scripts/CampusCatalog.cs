@@ -32,6 +32,8 @@ namespace FLH27
     [Serializable] public sealed class CampusFloor
     {
         public string id, name, description, floorPlan, thumbnail;
+        // Roomier card: the place count moves onto the photo so the description has space.
+        public bool spaciousCard;
         public CampusLocation[] locations;
     }
     [Serializable] public sealed class CampusLocation
@@ -44,6 +46,11 @@ namespace FLH27
     [Serializable] public sealed class CampusFacility
     {
         public string id, name, description, locationId;
+        // Optional details for the facility page. Photo focus: 0 keeps the top of the picture, 1 keeps the bottom.
+        public string about, location, goodFor;
+        // Optional picture for the facility pages only; otherwise the tour preview is used.
+        public string photo;
+        public float photoFocus = .5f;
         public int art;
         public CampusLocation tour;
     }
