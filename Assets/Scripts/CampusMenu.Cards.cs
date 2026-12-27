@@ -38,8 +38,12 @@ namespace FLH27
         }
         public void HoverCard(CampusCardFocus focus, bool hover)
         {
-            if (!cards.Contains(focus)) return;
-            if (hover && focus.Available) hoveredCard = focus;
+            if (!cards.Contains(focus) || (hover && WelcomeShowing)) return;
+            if (hover && focus.Available)
+            {
+                if (hoveredCard != focus && CardEffectsOn) Feedback.Hover();
+                hoveredCard = focus;
+            }
             else if (hoveredCard == focus) hoveredCard = null;
             RefreshCardFocus();
         }

@@ -20,6 +20,16 @@ namespace FLH27
         bool hasMap;
         bool maximized;
         RectTransform marker, viewCone;
+        // Set to false to go back to plain floor plans without an arrow; the dark Block F map is not affected.
+        public bool arrowOnFloorPlans = true;
+        // Block F uses the same white floor plans as Blocks A and B. Set to false to go back to its dark map.
+        public bool whitePlansOnBlockF = true;
+        FLHMapRoute route;
+        Image markerHalo, markerArrow;
+        Shadow arrowShadow;
+        FLHMapViewCone viewLight;
+        Sprite planArrowSprite;
+        Texture2D planArrowTexture;
         Texture2D markerTexture;
         Sprite markerSprite;
         Texture2D roundedTexture, haloTexture;
@@ -72,10 +82,10 @@ namespace FLH27
             viewCone = Rect("Viewing direction light", imageRect, new Vector2(200, 200));
             viewCone.gameObject.AddComponent<CanvasRenderer>();
             var light = viewCone.gameObject.AddComponent<FLHMapViewCone>();
-            light.color = new Color(.34f, .85f, 1f, .36f); light.raycastTarget = false;
+            light.color = new Color(.34f, .85f, 1f, .36f); light.raycastTarget = false; viewLight = light;
             marker = Rect("Approximate position", imageRect, new Vector2(33, 33));
             var halo = marker.gameObject.AddComponent<Image>(); halo.sprite = haloSprite;
-            halo.color = new Color(.1f, .73f, 1, .75f); halo.raycastTarget = false;
+            halo.color = new Color(.1f, .73f, 1, .75f); halo.raycastTarget = false; markerHalo = halo;
             markerTexture = new Texture2D(32, 32, TextureFormat.RGBA32, false);
             for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++)
             {
@@ -88,7 +98,36 @@ namespace FLH27
             dot.sprite = markerSprite; dot.raycastTarget = false;
             var shadow = dot.gameObject.AddComponent<Shadow>(); shadow.effectColor = new Color(0, .12f, .25f, .8f);
             shadow.effectDistance = new Vector2(1, -1);
+            markerArrow = dot; arrowShadow = shadow; MakePlanArrow();
             ConfigureMode(); root.SetActive(false);
+        }
+        // White plans need a deeper blue arrow with a white edge; the dark Block F map keeps its cyan one.
+        void MakePlanArrow()
+        {
+            const int size = 96;
+            planArrowTexture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            Color blue = new Color(.02f, .36f, .9f);
+            for (int y = 0; y < size; y++) for (int x = 0; x < size; x++)
+            {
+                // Distance inside the triangle, in pixels: from the bottom edge and from the two sloping sides.
+                float side = ((88f - y) * .5f - Mathf.Abs(x - 47.5f)) * .894f;
+                float inside = Mathf.Min(side, y - 8f);
+                Color pixel = Color.Lerp(Color.white, blue, Mathf.Clamp01(inside - 7f));
+                pixel.a = Mathf.Clamp01(inside + .5f);
+                planArrowTexture.SetPixel(x, y, pixel);
+            }
+            planArrowTexture.Apply();
+            planArrowSprite = Sprite.Create(planArrowTexture, new Rect(0, 0, size, size), new Vector2(.5f, .5f));
+        }
+        void StyleMarker(bool onWhitePlan)
+        {
+            markerArrow.sprite = onWhitePlan ? planArrowSprite : markerSprite;
+            markerArrow.rectTransform.sizeDelta = Vector2.one * (onWhitePlan ? 26 : 23);
+            markerHalo.color = onWhitePlan ? new Color(.02f, .4f, .95f, .6f) : new Color(.1f, .73f, 1, .75f);
+            arrowShadow.enabled = !onWhitePlan;
+            viewLight.color = onWhitePlan ? new Color(.05f, .45f, 1f, .5f) : new Color(.34f, .85f, 1f, .36f);
+            // The plan corridors are narrower than Block F's, so the marker is a little smaller there.
+            marker.localScale = viewCone.localScale = Vector3.one * (onWhitePlan ? .78f : 1f);
         }
         void MakeSprites()
         {
@@ -179,7 +218,14 @@ namespace FLH27
             mappedLocation = locationId;
             currentFloor = WalkwayFloor(locationId);
             string resource;
-            if (currentFloor > 0)
+            string whitePlan = "Campus/Floor" + currentFloor + "/WalkwayPlan";
+            if (currentFloor > 0 && whitePlansOnBlockF && Resources.Load<Texture2D>(whitePlan) != null)
+            {
+                mapHeading = "BLOCK F / FLOOR " + currentFloor;
+                resource = whitePlan;
+                currentFloor = 0; // Handled like Blocks A and B from here on.
+            }
+            else if (currentFloor > 0)
             {
                 mapHeading = "BLOCK F  /  FLOOR " + currentFloor;
                 resource = "Campus/Floor" + currentFloor + "/WalkwayMapOverview";
@@ -202,9 +248,11 @@ namespace FLH27
             }
             if (fallbackArtwork != null) fallbackArtwork.SetActive(currentFloor == 1 && !hasFloorPlan);
 
-            // Only Block F has its recording coordinates calibrated to the map.
-            marker.gameObject.SetActive(currentFloor > 0);
-            viewCone.gameObject.SetActive(currentFloor > 0);
+            // The white plans follow FLHMapRoute; the dark Block F map follows its own calibration below.
+            route = currentFloor == 0 && hasFloorPlan && arrowOnFloorPlans ? FLHMapRoute.Find(locationId) : null;
+            StyleMarker(route != null);
+            marker.gameObject.SetActive(currentFloor > 0 || route != null);
+            viewCone.gameObject.SetActive(currentFloor > 0 || route != null);
             UpdateMapTitle();
         }
 
@@ -230,7 +278,9 @@ namespace FLH27
             bool ready = viewer.Ready && !viewer.MenuOpen;
             if (ready && mappedLocation != viewer.CurrentLocationId) SelectMap(viewer.CurrentLocationId);
             canvas.gameObject.SetActive(ready && hasMap);
-            if (!ready || !hasMap || currentFloor == 0) return;
+            if (!ready || !hasMap) return;
+            if (route != null) { FollowRoute(); return; }
+            if (currentFloor == 0) return;
             double time = viewer.TimeSeconds;
             double length = currentFloor == 1 ? 63.605 : System.Math.Max(viewer.Duration, .1);
             // In the current Floor 4 recording the camera reaches the far door at 47s
@@ -263,11 +313,23 @@ namespace FLH27
             viewCone.localRotation = marker.localRotation;
 
         }
+        void FollowRoute()
+        {
+            Vector3 direction = viewer.viewCamera.transform.forward;
+            if (direction.x * direction.x + direction.z * direction.z > .0001f)
+                lastHeadYaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+            marker.anchoredPosition = route.PositionAt(viewer.TimeSeconds, floorArtwork.rectTransform.sizeDelta);
+            marker.localRotation = Quaternion.Euler(0, 0, route.ArrowAngle(viewer.TimeSeconds, lastHeadYaw));
+            viewCone.anchoredPosition = marker.anchoredPosition;
+            viewCone.localRotation = marker.localRotation;
+        }
         void OnDestroy()
         {
             if (canvas != null) Destroy(canvas.gameObject);
             if (markerSprite != null) Destroy(markerSprite);
             if (markerTexture != null) Destroy(markerTexture);
+            if (planArrowSprite != null) Destroy(planArrowSprite);
+            if (planArrowTexture != null) Destroy(planArrowTexture);
             if (roundedSprite != null) Destroy(roundedSprite);
             if (roundedTexture != null) Destroy(roundedTexture);
             if (haloSprite != null) Destroy(haloSprite);
