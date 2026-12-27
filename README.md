@@ -26,7 +26,6 @@ An interactive **360° VR campus tour** of **HELP University (Subang 2 Campus)**
 <img width="100%" alt="Campus map with five blocks to choose from" src="docs/images/02-campus-map.jpg" />
 <img width="100%" alt="Block A floor selection" src="docs/images/03-block-a-floors.jpg" />
 <img width="100%" alt="Places to explore on the Block A ground floor" src="docs/images/04-block-a-places.jpg" />
-<img width="100%" alt="Block F floor selection" src="docs/images/05-block-f-floors.jpg" />
 <img width="100%" alt="360 tour inside the FLH 2.7 lecture room in Block F" src="docs/images/09-classroom-flh27.jpg" />
 <img width="100%" alt="Campus facilities page" src="docs/images/06-facilities.jpg" />
 <img width="100%" alt="Gym Room details page" src="docs/images/07-facility-gym.jpg" />
