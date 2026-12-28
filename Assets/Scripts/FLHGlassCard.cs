@@ -11,6 +11,42 @@ namespace FLH27
         public float Focus { get; private set; }
         const int CornerSteps = 8, Count = (CornerSteps+1)*4;
         const float Radius = 18;
+        // Polished look: the same plain card and pill shapes as the rest of the tour.
+        bool modern, action, primary;
+        float corner;
+        public void SetModern(bool on, float radius = 0, bool isButton = false, bool isPrimary = false)
+        {
+            modern = on; corner = radius; action = isButton; primary = isPrimary; SetVerticesDirty();
+        }
+        void DrawModern(VertexHelper mesh, Rect rect)
+        {
+            float radius = Mathf.Min(corner, Mathf.Min(rect.width, rect.height) * .5f);
+            for (int i = 0; i < 4; ++i)
+            {
+                Rect soft = Expand(rect, i * 3); soft.position += new Vector2(0, -5);
+                Color shade = new Color(0, .01f, .03f, .11f); Fill(mesh, soft, radius + i * 3, shade, shade);
+            }
+            Color face = primary ? Color.Lerp(FLHStyle.Blue, new Color32(64, 156, 250, 255), Focus) :
+                action ? Color.Lerp(FLHStyle.Pill, FLHStyle.Blue, Focus) : FLHStyle.Card;
+            Fill(mesh, rect, radius, face, face); Fade(mesh, rect, radius, face);
+            Color edge = Color.Lerp(FLHStyle.Edge, FLHStyle.Cyan, Focus);
+            Ring(mesh, rect, Expand(rect, -1.5f), radius, radius - 1.5f, edge, edge);
+        }
+        // Edge that fades over one step, so curves stay smooth on a computer screen as well.
+        static void Fade(VertexHelper mesh, Rect r, float radius, Color solid)
+        {
+            const float reach = .8f; Color clear = solid; clear.a = 0;
+            int start = mesh.currentVertCount; Rect outer = Expand(r, reach);
+            for (int i = 0; i < Count; ++i)
+            {
+                mesh.AddVert(Point(outer, radius + reach, i), clear, Vector2.zero); mesh.AddVert(Point(r, radius, i), solid, Vector2.zero);
+            }
+            for (int i = 0; i < Count; ++i)
+            {
+                int a = start + i * 2, b = start + (i + 1) % Count * 2;
+                mesh.AddTriangle(a, b, a + 1); mesh.AddTriangle(a + 1, b, b + 1);
+            }
+        }
         public void SetFocus(float value)
         {
             if (Mathf.Approximately(value, Focus)) return;
@@ -19,6 +55,7 @@ namespace FLH27
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear(); Rect rect = rectTransform.rect;
+            if (modern) { DrawModern(mesh, rect); return; }
             Rect shadow = rect; shadow.position += new Vector2(4,-9);
             Fill(mesh, shadow, Radius, new Color(0,.015f,.04f,.2f), new Color(0,.015f,.04f,.08f));
             Color cyan = new Color(.08f,.65f,1);

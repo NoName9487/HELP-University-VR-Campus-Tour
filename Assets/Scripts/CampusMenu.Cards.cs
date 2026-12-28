@@ -27,7 +27,9 @@ namespace FLH27
         }
         void FinishCardFocus()
         {
-            if (selectedCard == null) selectedCard = cards.Find(c => c.Available);
+            // On a facility page the main button leads, so the small cards below wait for the pointer.
+            if (screen == Page.Facility) selectedCard = null;
+            else if (selectedCard == null) selectedCard = cards.Find(c => c.Available);
             RefreshCardFocus(true);
         }
         void RefreshCardFocus(bool immediate = false)

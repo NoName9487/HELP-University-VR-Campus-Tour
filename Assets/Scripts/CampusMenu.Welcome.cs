@@ -22,12 +22,12 @@ namespace FLH27
         FLHDesignFeedback feedback;
         static readonly Color WelcomeShade = new Color(.015f, .045f, .095f, .62f);
         static readonly Color WelcomeProShade = new Color(.024f, .059f, .13f, .93f);
-        static readonly Color WelcomePhotoShade = new Color(.024f, .059f, .13f, .675f), WelcomeAround = new Color(.024f, .059f, .13f, 1);
+        static readonly Color WelcomePhotoShade = new Color32(7, 20, 45, 45), WelcomeAround = new Color32(7, 20, 45, 255);
 
         public bool WelcomeShowing => welcomeCanvas != null;
 
         // The project's own Play mode tests check the original design, so design extras stay off for them.
-        bool TestRunning
+        internal bool TestRunning
         {
             get
             {
@@ -60,7 +60,7 @@ namespace FLH27
             welcomeCanvas = root.GetComponent<Canvas>(); welcomeCanvas.sortingOrder = 40;
             var scaler = root.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1280, 720); scaler.matchWidthOrHeight = .5f;
+            scaler.referenceResolution = new Vector2(1280, 720); scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             var panel = R("Welcome", root.transform, 0, 0, 1280, 720);
             panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(.5f, .5f); panel.anchoredPosition = Vector2.zero;
 
@@ -116,7 +116,7 @@ namespace FLH27
             if (welcomeVR)
             {
                 rect.SetParent(viewer.viewCamera.transform, false);
-                rect.sizeDelta = new Vector2(1280, 720);
+                rect.sizeDelta = new Vector2(1280, 720); welcomeCanvas.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 1.5f;
                 rect.localScale = Vector3.one * (.00235f * WelcomeDistance / 2.7f);
                 rect.localPosition = new Vector3(0, -.1f, WelcomeDistance);
                 rect.localRotation = Quaternion.identity;

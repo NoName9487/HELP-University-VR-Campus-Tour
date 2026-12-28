@@ -7,7 +7,7 @@ using UnityEngine.EventSystems;
 namespace FLH27
 {
     // The recorded route has no walkable geometry. Door proximity is authored on its timeline.
-    public sealed class ClassroomDoorPanel : MonoBehaviour
+    public sealed partial class ClassroomDoorPanel : MonoBehaviour
     {
         public FLHViewer viewer;
         public Canvas Canvas { get; private set; }
@@ -35,6 +35,19 @@ namespace FLH27
             catalog = CampusCatalog.Load();
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             rounded = MakeRounded();
+            Build();
+        }
+
+        void Build()
+        {
+            pro = ProWanted; detail = marker = null; infoLocation = null;
+            if (pro) ProBuild(); else BuildOriginal();
+            ConfigureMode();
+            Canvas.gameObject.SetActive(false); ReturnCanvas.gameObject.SetActive(false);
+        }
+
+        void BuildOriginal()
+        {
             Canvas = MakeCanvas("Classroom door information");
             var rt = (RectTransform)Canvas.transform;
             rt.sizeDelta = new Vector2(720, 440); rt.localScale = Vector3.one * .0022f;
@@ -83,8 +96,6 @@ namespace FLH27
             ReturnButton = MakeButton("Exit Classroom", exitFrame, 8, 8, 424, 80, () => ReturnToWalkway(), false);
             returnLabel = ReturnButton.GetComponentInChildren<Text>();
             Box("Exit accent", ReturnButton.transform, 0, 10, 4, 60, blue);
-            ConfigureMode();
-            Canvas.gameObject.SetActive(false); ReturnCanvas.gameObject.SetActive(false);
         }
 
         Canvas MakeCanvas(string name)
@@ -166,6 +177,8 @@ namespace FLH27
         void Fill(CampusDoor door)
         {
             var room = catalog.FindLocation(door.classroomId);
+            EnsureLook();
+            if (pro) { ProDetail(door, room); return; }
             title.text = room != null ? room.name : "Classroom";
             roomType.text = !string.IsNullOrEmpty(door.roomTypeLabel) ? door.roomTypeLabel : room?.kind ?? "Room";
             enterLabel.text = !string.IsNullOrEmpty(door.entryLabel) ? door.entryLabel : "Enter Classroom";
@@ -264,6 +277,7 @@ namespace FLH27
 #endif
             if (returnDoor != null && nextId != returnDoor.classroomId) returnDoor = null;
             ActiveDoor = null; exitDoor = null; dismissedDoor = null;
+            EnsureLook();
             if (Canvas != null) Canvas.gameObject.SetActive(false);
             if (ReturnCanvas != null) ReturnCanvas.gameObject.SetActive(false);
         }

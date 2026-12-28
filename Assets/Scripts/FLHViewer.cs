@@ -34,7 +34,7 @@ namespace FLH27
         public bool professionalLook = true;
         [Tooltip("Show the campus photo behind the opening screen. Untick to see the classroom instead.")]
         public bool campusPhoto = true;
-        [Tooltip("Picture behind the menu pages. Real Room is still being tested and currently shows the tour behind the menu.")]
+        [Tooltip("Picture behind the menu pages. Real Room shows the user's surroundings in the headset, or the tour on a computer.")]
         public MenuBackground menuBackground = MenuBackground.CampusPhoto;
         [Tooltip("Gentle movement on the Start Tour button.")]
         public bool startButtonMotion = true;
@@ -141,6 +141,7 @@ namespace FLH27
             var walkwayMap = gameObject.AddComponent<FLHWalkwayMap>(); walkwayMap.viewer = this;
             SmoothReverse = gameObject.AddComponent<FLHSmoothReverse>(); SmoothReverse.viewer = this;
             Comfort = viewCamera.gameObject.AddComponent<FLHComfortVignette>();
+            gameObject.AddComponent<FLHRealRoom>().viewer = this;
             SmoothReverse.Load();
             BeginLocationPreparation(-1);
             player.Prepare();

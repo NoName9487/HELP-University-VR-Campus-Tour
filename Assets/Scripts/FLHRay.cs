@@ -50,6 +50,9 @@ namespace FLH27
             if (viewer.MenuOpen || doorVisible) Physics.SyncTransforms();
             bool hit = Physics.Raycast(position, direction, out RaycastHit info, 5);
             FLHRayTarget target = hit ? info.collider.GetComponent<FLHRayTarget>() : null;
+            // A door pop-up is drawn over the floor plan, so its buttons also win where the two overlap.
+            if (hit && doorVisible && TryFindCoveredDoor(position, direction, info, out RaycastHit door))
+            { info = door; target = door.collider.GetComponent<FLHRayTarget>(); }
             // Only assist when the ray misses entirely and exactly one active door button
             // is close to it. Direct hits and all menu targeting retain their existing behaviour.
             if (!hit && doorVisible && TryFindDoorTarget(position, direction, out RaycastHit assisted))
@@ -62,9 +65,27 @@ namespace FLH27
             Vector3 end = hit ? info.point : position + direction * 2.5f;
             line.SetPosition(0, position); line.SetPosition(1, end);
             line.startColor = line.endColor = selectable ? new Color(.25f,.9f,1,1) : new Color(.48f,.82f,.9f,.8f);
-            reticle.enabled = doorVisible;
+            if (viewer.professionalLook)
+            {
+                // Faint at the hand, bright at the target: easy to aim without covering the view.
+                Color tip = selectable ? FLHStyle.Cyan : new Color(.86f, .94f, 1, .75f), hand = FLHStyle.Blue; hand.a = .3f;
+                line.startColor = hand; line.endColor = tip;
+            }
+            reticle.enabled = doorVisible || (viewer.professionalLook && viewer.MenuOpen && hit);
             if (reticle.enabled) DrawReticle(end, position, selectable);
             if (selectable && viewer.Action("Select").WasPressedThisFrame()) target.Select(info.point);
+        }
+        internal bool TryFindCoveredDoor(Vector3 origin, Vector3 direction, RaycastHit first, out RaycastHit chosen)
+        {
+            chosen = default;
+            if (viewer.Doors.Canvas == null || first.collider.name != "Walkway map panel") return false;
+            foreach (var candidate in Physics.RaycastAll(origin, direction, 5))
+            {
+                var next = candidate.collider.GetComponent<FLHRayTarget>();
+                if (next == null || !next.CanSelect || !candidate.collider.transform.IsChildOf(viewer.Doors.Canvas.transform)) continue;
+                chosen = candidate; return true;
+            }
+            return false;
         }
         bool TryFindDoorTarget(Vector3 origin, Vector3 direction, out RaycastHit chosen)
         {

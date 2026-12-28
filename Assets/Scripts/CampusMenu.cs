@@ -89,7 +89,7 @@ namespace FLH27
             Canvas.renderMode = viewer.IsVR ? RenderMode.WorldSpace : RenderMode.ScreenSpaceOverlay;
             Canvas.worldCamera = viewer.viewCamera;
             var rect = (RectTransform)Canvas.transform;
-            if (viewer.IsVR) { rect.sizeDelta = new Vector2(1280,720); rect.localScale = Vector3.one * .00235f; PlaceInFront(); }
+            if (viewer.IsVR) { rect.sizeDelta = new Vector2(1280,720); rect.localScale = Vector3.one * .00235f; Canvas.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 1.5f; PlaceInFront(); }
             else
             {
                 rect.SetParent(null, false);
@@ -191,18 +191,19 @@ namespace FLH27
             mapTab.image.color = facilities ? Color.clear : new Color(.12f,.35f,.57f);
             facilitiesTab.image.color = facilities ? new Color(.12f,.35f,.57f) : Color.clear;
             if (pro) ProTabs(facilities);
-            if (pro && screen != Page.Blocks && screen != Page.Facilities) ControlsButton("‹  Back", content, 1055, 152, 180, 46, Back, 17);
+            if (pro && screen != Page.Blocks && screen != Page.Facilities) ControlsButton("‹  Back", content, 1055, screen == Page.Facility ? 106 : 152, 180, screen == Page.Facility ? 44 : 46, Back, 17);
             else if (screen != Page.Blocks && screen != Page.Facilities) Btn("<  Back", content, 1050, 176, 160, 35, Back, 16);
             if (screen == Page.Blocks)
             {
                 Header("Explore the Campus Map", "Select a block to start your virtual tour", "CAMPUS MAP");
                 int total = Catalog.blocks.Length;
-                for (int i = page*5; i < Mathf.Min(total,page*5+5); ++i)
+                if (pro) ProBlockSlider();
+                for (int i = page*5; !pro && i < Mathf.Min(total,page*5+5); ++i)
                 {
                     var item = Catalog.blocks[i];
                     Card(item.name, item.description, item.art, null, 60+(i%5)*236, 223, 216, 340, "View floors  →", () => ChooseBlock(item.id));
                 }
-                Pagination(total, 5);
+                if (!pro) Pagination(total, 5);
                 Footer("Choose a block, then a floor, then a classroom or walkway.");
             }
             else if (screen == Page.Floors)
@@ -211,7 +212,8 @@ namespace FLH27
                 var floors = block.floors ?? Array.Empty<CampusFloor>();
                 if (floors.Length == 0) Empty("Floor details are not available yet", "This block's floor and room list has not been added.");
                 if (pro) floors = ProFloors(floors);
-                for (int i = page*4; i < Mathf.Min(floors.Length,page*4+4); ++i)
+                if (pro) ProFloorSlider(floors);
+                for (int i = page*4; !pro && i < Mathf.Min(floors.Length,page*4+4); ++i)
                 {
                     var item = floors[i];
                     int count = Array.FindAll(item.locations ?? Array.Empty<CampusLocation>(), place => !string.IsNullOrEmpty(place.video)).Length;
@@ -220,7 +222,7 @@ namespace FLH27
                     string badge = spacious ? count + (count == 1 ? " place" : " places") : null;
                     Card(item.name, text, block.art, item.thumbnail, 85+(i%4)*283, 232, 260, 340, "Choose floor →", () => OpenFloor(item), badge: badge);
                 }
-                Pagination(floors.Length, 4);
+                if (!pro) Pagination(floors.Length, 4);
                 Footer("Every added classroom and walkway on this floor appears in the next step.");
             }
             else if (screen == Page.Locations)
@@ -228,13 +230,14 @@ namespace FLH27
                 Header(block.name + " · " + floor.name, "Choose a place to explore", "MAP  /  " + block.name.ToUpperInvariant() + "  /  " + floor.name.ToUpperInvariant());
                 var places = Array.FindAll(floor.locations ?? Array.Empty<CampusLocation>(), place => !string.IsNullOrEmpty(place.video));
                 if (places.Length == 0) Empty("No places have been added yet", "Classrooms and walkways will appear here when available.");
-                for (int i = page*4; i < Mathf.Min(places.Length,page*4+4); ++i)
+                if (pro) ProPlaceSlider(places);
+                for (int i = page*4; !pro && i < Mathf.Min(places.Length,page*4+4); ++i)
                 {
                     var item = places[i];
                     Card(item.name, item.kind + "\n360° recorded tour", item.art, item.thumbnail, 85+(i%4)*283, 232, 260, 340,
                         "Enter tour  →", () => ChooseLocation(item.id));
                 }
-                Pagination(places.Length,4); Footer("In the tour: hold the left stick up / down to move; release it to pause.");
+                if (!pro) Pagination(places.Length,4); Footer("In the tour: hold the left stick up / down to move; release it to pause.");
             }
             else if (screen == Page.Facilities)
             {

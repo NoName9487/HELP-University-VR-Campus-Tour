@@ -10,16 +10,16 @@ namespace FLH27
     // The project renders in linear colour, so see-through values here are higher than they look on screen.
     public sealed partial class CampusMenu
     {
-        static readonly Color ProCardColor = new Color32(13, 28, 50, 255);
-        static readonly Color ProPillColor = new Color32(29, 57, 91, 255);
-        static readonly Color ProBlue = new Color32(31, 127, 216, 255);
-        static readonly Color ProCyan = new Color32(98, 201, 255, 255);
-        static readonly Color ProMuted = new Color32(184, 201, 220, 255);
-        static readonly Color ProSoft = new Color32(211, 224, 238, 255);
+        static readonly Color ProCardColor = FLHStyle.Card;
+        static readonly Color ProPillColor = FLHStyle.Pill;
+        static readonly Color ProBlue = FLHStyle.Blue;
+        static readonly Color ProCyan = FLHStyle.Cyan;
+        static readonly Color ProMuted = FLHStyle.Muted;
+        static readonly Color ProSoft = FLHStyle.Soft;
 
         bool pro;
         Font proRegular, proSemi, proTitle;
-        Sprite proRound, proRing, proPill, proPillRing, proShadow, proWash, proFade, proGlow;
+        Sprite proRound, proRing, proPill, proPillRing, proShadow, proWash, proFade, proGlow, proVeil;
         RectTransform proShade;
         GameObject proHint;
         RectTransform proHeadingPlate;
@@ -48,8 +48,15 @@ namespace FLH27
                 proUndo.Add(() => { Destroy(proHeadingPlate.gameObject); proHeadingPlate = null; Destroy(proHint); proHint = null; });
             }
             bool desk = viewer.menuBackground == MenuBackground.ReceptionPhoto;
-            var backdrop = clear ? null : ProBackdrop(Canvas.transform, "Menu photo", desk ? "Campus/MenuReception" : "Campus/WelcomeCampus", 0);
-            if (backdrop != null) { var backdropObject = backdrop.gameObject; proUndo.Add(() => Destroy(backdropObject)); }
+            if (!clear)
+            {
+                // The frame trims the photo to the menu, so no bright strip hangs below it in the headset.
+                var frame = R("Menu photo frame", Canvas.transform, 0, 0, 0, 0); frame.SetSiblingIndex(0);
+                frame.anchorMin = Vector2.zero; frame.anchorMax = Vector2.one; frame.offsetMin = frame.offsetMax = Vector2.zero;
+                frame.gameObject.AddComponent<RectMask2D>();
+                ProBackdrop(frame, "Menu photo", desk ? "Campus/MenuReception" : "Campus/WelcomeCampus", 0);
+                proUndo.Add(() => Destroy(frame.gameObject));
+            }
             if (desk)
             {
                 // Keeps the hint line clear of the sign on the reception desk.
@@ -59,7 +66,10 @@ namespace FLH27
             }
 
             var shade = shell.Find("Readable background").GetComponent<Image>();
-            ProPaint(shade, proWash, clear ? Color.clear : (Color)new Color32(6, 15, 33, 255), 1);
+            ProPaint(shade, proWash, clear ? Color.clear : FLHStyle.Night, 1);
+            // Always shows the whole menu, whatever the shape of the window.
+            var scaler = Canvas.GetComponent<CanvasScaler>(); scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            proUndo.Add(() => scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight);
             ProPlace(shade.rectTransform, 0, 0, 1280, 720); proShade = shade.rectTransform; ProFitShade();
             // Two lighter layers give the same darkness as one heavy layer, without visible stripes.
             var second = ProImage("Readable background - second layer", shade.transform, 0, 0, 0, 0, proWash, shade.color);
@@ -82,24 +92,31 @@ namespace FLH27
             ProPlace((RectTransform)shell.Find("Red underline"), 606, 146, 40, 3);
             ProPlace((RectTransform)shell.Find("Blue underline"), 646, 146, 28, 3);
 
-            ProPaint(navigation.GetComponent<Image>(), proPill, new Color32(8, 20, 40, 252), 64f / 31);
+            ProPaint(navigation.GetComponent<Image>(), proPill, FLHStyle.Card, 64f / 30.4f);
+            foreach (var top in new[] { controlsTopButton, controlsTopBack })
+            {
+                var surface = top.GetComponent<FLHGlassCard>(); surface.SetModern(true, 29, true);
+                proUndo.Add(() => surface.SetModern(false));
+            }
             ProPlace(navigation, 465, 622, 350, 62);
             ProTab(mapTab, 5); ProTab(facilitiesTab, 178);
             var edge = ProImage("Navigation edge", navigation, 0, 0, 350, 62, proPillRing, new Color(.6f, .8f, 1, .07f), 64f / 31);
             var edgeObject = edge.gameObject; proUndo.Add(() => Destroy(edgeObject));
         }
 
-        // On a wide computer window the shade reaches both sides; in the headset it stays the size of the menu.
+        // The shade covers the whole window on a computer, whatever its shape, and exactly the menu in the headset.
         void ProFitShade()
         {
             if (!pro || proShade == null) return;
-            float extra = viewer.IsVR ? 0 : 640;
-            proShade.anchoredPosition = new Vector2(-extra, 0); proShade.sizeDelta = new Vector2(1280 + extra * 2, 720);
+            const float past = 3; // Just past the photo, so no bright line shows along its edge.
+            Vector2 size = ((RectTransform)Canvas.transform).rect.size + Vector2.one * past * 2;
+            if (proShade.sizeDelta == size) return;
+            proShade.sizeDelta = size; proShade.anchoredPosition = new Vector2(640 - size.x * .5f, size.y * .5f - 360);
         }
-
+        void LateUpdate() { if (IsOpen) ProFitShade(); }
         void ProTab(Button tab, float x)
         {
-            ProPaint(tab.image, proPill, tab.image.color, 64f / 25);
+            ProPaint(tab.image, proPill, tab.image.color, 64f / 24.5f);
             ProPlace((RectTransform)tab.transform, x, 6, 167, 50);
             var label = tab.GetComponentInChildren<Text>(true);
             ProPlace(label.rectTransform, 0, 0, 167, 50); ProFont(label, proSemi, 18, ink);
@@ -187,13 +204,9 @@ namespace FLH27
             var rt = body.rectTransform;
             var button = rt.gameObject.AddComponent<Button>(); button.targetGraphic = body; button.interactable = available;
 
-            // The picture runs slightly under the text area, where the fade and a solid strip hide its lower corners.
-            var clip = ProImage("Image mask", rt, 0, 0, w, photo + 24, proRound, Color.white, 2);
-            clip.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-            var picture = R("Preview image", clip.transform, 0, 0, w, photo).gameObject.AddComponent<RawImage>();
-            picture.raycastTarget = false; ProPicture(picture, index, thumbnail, w / photo);
+            var picture = ProRounded(rt, w, photo, 18, 18, 0, 0);
+            ProPicture(picture, index, thumbnail, w / photo);
             ProImage("Picture fade", rt, 0, photo - 54, w, 55, proFade, ProCardColor);
-            ProImage("Text area", rt, 0, photo, w, 26, null, ProCardColor);
 
             Image pill = null; Text arrow = null;
             if (small)
@@ -232,11 +245,8 @@ namespace FLH27
             var body = ProImage(title, root, 0, 0, w, h, proRound, ProCardColor, 2);
             var rt = body.rectTransform;
             var button = rt.gameObject.AddComponent<Button>(); button.targetGraphic = body;
-            // Only the top corners are rounded: the mask continues below the picture.
-            var clip = ProImage("Image mask", rt, 0, 0, w, photo + 24, proRound, Color.white, 2);
-            clip.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-            var picture = R("Preview image", clip.transform, 0, 0, w, photo).gameObject.AddComponent<RawImage>();
-            picture.raycastTarget = false; ProPicture(picture, index, thumbnail, w / photo, focusPoint);
+            var picture = ProRounded(rt, w, photo, 18, 18, 0, 0);
+            ProPicture(picture, index, thumbnail, w / photo, focusPoint);
             float tagWidth = bright ? 56 : 88;
             var name = ProTitle(title, rt, 16, photo + 6, w - tagWidth - 38, 29, 18, ink);
             while (name.fontSize > 14 && name.preferredWidth > name.rectTransform.sizeDelta.x) --name.fontSize;
@@ -286,52 +296,116 @@ namespace FLH27
             plate.sizeDelta = new Vector2(width, 34); plate.anchoredPosition = new Vector2(640 - width * .5f, -583);
         }
 
+        // Every facility gets the same large picture card. The 360 label appears by itself once a place has a video.
         void ProFacilityTiles()
         {
             for (int i = page * 8; i < Mathf.Min(Catalog.facilities.Length, page * 8 + 8); ++i)
+                ProFeature(Catalog.facilities[i], 64 + i % 4 * 292, 166 + i % 8 / 4 * 212, 276, 198);
+        }
+        void ProSection(string words, float y, Color color)
+        {
+            var label = T(words, content, 64, y, 400, 20, 14, color, true);
+            float end = 64 + label.preferredWidth + 16;
+            ProImage("Section line", content, end, y + 10, 1216 - end, 1, null, new Color(.6f, .8f, 1, .12f));
+        }
+        // Full picture card: the photo fills it and melts into navy behind the words.
+        void ProFeature(CampusFacility item, float x, float y, float w, float h)
+        {
+            const float corner = 20;
+            var root = R("Card - " + item.name, content, x, y, w, h);
+            ProImage("Shadow", root, -24, -14, w + 48, h + 48, proShadow, new Color(0, .01f, .03f, .75f));
+            var body = ProImage(item.name, root, 0, 0, w, h, proRound, ProCardColor, 36 / corner); var rt = body.rectTransform;
+            var button = rt.gameObject.AddComponent<Button>(); button.targetGraphic = body;
+            var picture = ProRounded(rt, w, h, corner, corner, corner, corner); picture.SetFade(h * .165f, h * .7f);
+            var tour = FacilityTour(item);
+            ProPicture(picture, item.art, ProFacilityPhoto(item, tour), w / h, item.photoFocus);
+            if (tour != null)
             {
-                var item = Catalog.facilities[i]; int slot = i % 8; var tour = FacilityTour(item);
-                ProTile(item.name, item.description, item.art, ProFacilityPhoto(item, tour), item.photoFocus, 64 + (slot % 4) * 292, 170 + (slot / 4) * 208, 276, 196,
-                    tour != null ? "360°" : "Coming soon", tour != null, () => ShowFacility(item.id));
+                var tag = ProImage("Tour status", rt, 14, 14, 56, 26, proPill, ProBlue, 64f / 12.8f);
+                T("360°", tag.transform, 0, 0, 56, 26, 13, ink, true, TextAnchor.MiddleCenter);
             }
+            var name = ProTitle(item.name, rt, 18, h - 74, w - 88, 34, 23, ink);
+            while (name.fontSize > 15 && name.preferredWidth > w - 88) --name.fontSize;
+            var words = T(item.description, rt, 18, h - 41, w - 88, 24, 15, ProSoft);
+            words.horizontalOverflow = HorizontalWrapMode.Overflow; // Stays on one line at every window size.
+            while (words.fontSize > 12 && words.preferredWidth > w - 88) --words.fontSize;
+            var go = ProImage("Card action", rt, w - 60, h - 62, 44, 44, proPill, ProPillColor, 64f / 21.6f);
+            T("→", go.transform, 0, 0, 44, 44, 21, ink, true, TextAnchor.MiddleCenter);
+            ProFinish(root, rt, button, item.name, ProImage("Card edge", root, 0, 0, w, h, proRing, Color.white, 36 / corner), go, null, () => ShowFacility(item.id));
+        }
+        // Small card with a softened picture beside the words.
+        void ProSoon(CampusFacility item, float x, float y, float w, float h)
+        {
+            const float corner = 18, photo = 96;
+            var root = R("Card - " + item.name, content, x, y, w, h);
+            ProImage("Shadow", root, -24, -14, w + 48, h + 48, proShadow, new Color(0, .01f, .03f, .6f));
+            var body = ProImage(item.name, root, 0, 0, w, h, proRound, ProCardColor, 36 / corner); var rt = body.rectTransform;
+            var button = rt.gameObject.AddComponent<Button>(); button.targetGraphic = body;
+            var picture = ProRounded(rt, photo, h, corner, 0, 0, corner); var tour = FacilityTour(item);
+            if (tour == null) picture.color = new Color(.72f, .78f, .86f);
+            ProPicture(picture, item.art, ProFacilityPhoto(item, tour), photo / h, item.photoFocus);
+            float left = photo + 16, width = w - left - 12, top = (h - 58) * .5f;
+            var name = ProTitle(item.name, rt, left, top, width, 30, 18, ink);
+            while (name.fontSize > 13 && name.preferredWidth > width) --name.fontSize;
+            var words = T(item.description, rt, left, top + 30, width, 24, 14, ProMuted);
+            words.horizontalOverflow = HorizontalWrapMode.Overflow;
+            while (words.fontSize > 11 && words.preferredWidth > width) --words.fontSize;
+            ProFinish(root, rt, button, item.name, ProImage("Card edge", root, 0, 0, w, h, proRing, Color.white, 36 / corner), null, null, () => ShowFacility(item.id));
         }
 
         static string ProFacilityPhoto(CampusFacility item, CampusLocation tour) => !string.IsNullOrEmpty(item.photo) ? item.photo : tour?.thumbnail;
 
+        // One facility: words on the left, its photo melting in from the right, and other places to visit below.
         void ProFacilityPage()
         {
-            Header(facility.name, facility.description, "");
+            Header("Campus Facilities", "Discover spaces for learning, wellbeing and creativity", "");
+            const float w = 1152, h = 320, corner = 24, left = 40, width = 440;
             var tour = FacilityTour(facility);
-            var root = R("Facility details", content, 100, 214, 1080, 372);
-            ProImage("Shadow", root, -24, -12, 1128, 420, proShadow, new Color(0, .01f, .03f, .75f));
-            var body = ProImage("Facility panel", root, 0, 0, 1080, 372, proRound, ProCardColor, 1.6f).transform;
-            // Left corners are rounded; the right side runs straight into the text area.
-            var clip = ProImage("Image mask", body, 0, 0, 680, 372, proRound, Color.white, 1.6f);
-            clip.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-            var picture = R("Preview image", clip.transform, 0, 0, 640, 372).gameObject.AddComponent<RawImage>();
-            picture.raycastTarget = false; ProPicture(picture, facility.art, ProFacilityPhoto(facility, tour), 640f / 372, facility.photoFocus);
+            var root = R("Facility details", content, 64, 164, w, h);
+            ProImage("Shadow", root, -24, -12, w + 48, h + 48, proShadow, new Color(0, .01f, .03f, .75f));
+            var body = ProImage("Facility panel", root, 0, 0, w, h, proRound, ProCardColor, 36 / corner).transform;
+            const float photo = 740;
+            var picture = ProRounded(body, photo, h, 0, corner, corner, 0); picture.SetSideFade(0, 300);
+            picture.rectTransform.anchoredPosition = new Vector2(w - photo, 0);
+            ProPicture(picture, facility.art, ProFacilityPhoto(facility, tour), photo / h, facility.photoFocus);
 
-            const float left = 676, width = 372;
-            string about = !string.IsNullOrEmpty(facility.about) ? facility.about : tour != null ? tour.description : "The 360° tour of this space is not ready yet.";
-            var intro = T(about, body, left, 36, width, 100, 20, ink, false, TextAnchor.UpperLeft);
-            intro.lineSpacing = 1.12f; FitCardText(intro, 16);
-            string where = !string.IsNullOrEmpty(facility.location) ? facility.location : ProWhere(tour);
-            string purpose = !string.IsNullOrEmpty(facility.goodFor) ? facility.goodFor : tour?.purpose;
-            float y = 154;
-            y = ProFact(body, left, y, width, "LOCATION", where);
-            ProFact(body, left, y, width, "GOOD FOR", purpose);
-            var action = Btn(tour != null ? "Enter tour  →" : "Back to facilities", body, left, 300, width, 50,
-                tour != null ? (UnityEngine.Events.UnityAction)(() => { if (CardEffectsOn) Feedback.Select(); EnterFacility(tour); }) : (() => OpenFacilities()), 18);
+            float tagWidth = tour != null ? 96 : 136;
+            var tag = ProImage("Tour status", body, left, 28, tagWidth, 28, proPill, tour != null ? ProBlue : ProPillColor, 64f / 13.8f);
+            T(tour != null ? "360° tour" : "Campus facility", tag.transform, 0, 0, tagWidth, 28, 14, ink, true, TextAnchor.MiddleCenter);
+            var name = ProTitle(facility.name, body, left, 64, width, 54, 42, ink);
+            while (name.fontSize > 26 && name.preferredWidth > width) --name.fontSize;
+            T(facility.description, body, left, 118, width, 28, 19, ProCyan, true);
+            string about = !string.IsNullOrEmpty(facility.about) ? facility.about : tour != null ? tour.description : "Discover " + facility.name + " at HELP University.";
+            var intro = T(about, body, left, 156, 400, 76, 18, ProSoft, false, TextAnchor.UpperLeft);
+            intro.lineSpacing = 1.12f; FitCardText(intro, 15);
+            var action = Btn(tour != null ? "Enter tour  →" : "Back to facilities", body, left, 242, 230, 52,
+                tour != null ? (UnityEngine.Events.UnityAction)(() => { if (CardEffectsOn) Feedback.Select(); EnterFacility(tour); }) : (() => OpenFacilities()), 19);
             if (tour != null) action.image.color = ProBlue;
-            ProImage("Panel edge", root, 0, 0, 1080, 372, proRing, new Color(.6f, .8f, 1, .09f), 1.6f);
+
+            float right = w - 20;
+            right = ProFact(body, right, h - 78, "GOOD FOR", !string.IsNullOrEmpty(facility.goodFor) ? facility.goodFor : tour?.purpose);
+            ProFact(body, right, h - 78, "LOCATION", !string.IsNullOrEmpty(facility.location) ? facility.location : ProWhere(tour));
+            ProImage("Panel edge", root, 0, 0, w, h, proRing, new Color(.6f, .8f, 1, .09f), 36 / corner);
+
+            var others = Array.FindAll(Catalog.facilities, item => item != facility && FacilityTour(item) != null);
+            if (others.Length == 0) return;
+            int count = Mathf.Min(others.Length, 4); float each = (w + 16) / count - 16;
+            ProSection(tour != null ? "MORE 360° TOURS" : "READY TO EXPLORE IN 360°", 494, ProCyan);
+            for (int i = 0; i < count; ++i) ProSoon(others[i], 64 + i * (each + 16), 520, each, 86);
         }
-        float ProFact(Transform parent, float x, float y, float width, string label, string value)
+        // Dark label over the photo, sized to its words and placed from the right. Returns where the next one ends.
+        float ProFact(Transform parent, float right, float y, string label, string value)
         {
-            if (string.IsNullOrEmpty(value)) return y;
-            ProImage("Divider", parent, x, y, width, 1, null, new Color(.6f, .8f, 1, .06f));
-            T(label, parent, x, y + 7, width, 18, 13, ProCyan, true);
-            T(value, parent, x, y + 25, width, 25, 16, ink);
-            return y + 56;
+            if (string.IsNullOrEmpty(value)) return right;
+            value = value.TrimEnd('.');
+            var plate = ProImage(label, parent, 0, y, 10, 58, proRound, new Color(.027f, .078f, .176f, .97f), 36 / 14f);
+            T(label, plate.transform, 16, 8, 200, 18, 12, ProCyan, true);
+            var words = T(value, plate.transform, 16, 27, 320, 23, 15, ink);
+            words.horizontalOverflow = HorizontalWrapMode.Overflow;
+            while (words.fontSize > 12 && words.preferredWidth > 320) --words.fontSize;
+            float width = Mathf.Max(words.preferredWidth, 72) + 42;
+            plate.rectTransform.sizeDelta = new Vector2(width, 58); plate.rectTransform.anchoredPosition = new Vector2(right - width, -y);
+            return right - width - 10;
         }
         string ProWhere(CampusLocation place)
         {
@@ -354,6 +428,11 @@ namespace FLH27
             Bind(rt, button);
         }
 
+        static FLHRoundedPicture ProRounded(Transform parent, float w, float h, float topLeft, float topRight, float bottomRight, float bottomLeft)
+        {
+            var picture = R("Preview image", parent, 0, 0, w, h).gameObject.AddComponent<FLHRoundedPicture>();
+            picture.raycastTarget = false; picture.SetCorners(topLeft, topRight, bottomRight, bottomLeft); return picture;
+        }
         // Fill the space by trimming the edges, so buildings and rooms keep their true proportions.
         void ProPicture(RawImage image, int index, string thumbnail, float shape, float focusPoint = .5f)
         {
@@ -381,7 +460,7 @@ namespace FLH27
             var textLayer = WelcomeLayer("Welcome text", panel, out welcomeText);
             if (welcomePhoto != null)
             {
-                var glow = ProImage("Text shadow", panel, -80, 75, 1440, 660, proGlow, new Color32(6, 15, 33, 255));
+                var glow = ProImage("Text shadow", panel, -1280, -360, 3840, 1440, proVeil, FLHStyle.Night);
                 glow.transform.SetSiblingIndex(1);
                 welcomeGlow = glow.gameObject.AddComponent<CanvasGroup>(); welcomeGlow.alpha = 0;
             }
@@ -414,13 +493,15 @@ namespace FLH27
             proShadow = ProShape(128, 18, 0, 24);
             // Bottom, middle and top of the shade: the campus photo is brighter than the reception photo.
             bool dim = viewer.menuBackground == MenuBackground.ReceptionPhoto;
-            float low = .84f, middle = dim ? .50f : .57f, high = dim ? .78f : .76f;
+            float low = .9f, middle = dim ? .55f : .62f, high = dim ? .82f : .86f;
             proWash = ProBlend(t => t > .55f ? Mathf.Lerp(middle, high, (t - .55f) / .45f) : Mathf.Lerp(low, middle, t / .55f), 2);
             proFade = ProBlend(t => 1 - t);
             proGlow = ProGlow();
+            // Opening photo: clear sky at the top, deeper navy behind the words and the button.
+            proVeil = ProBlend(t => t > .5f ? Mathf.Lerp(.72f, .08f, Mathf.SmoothStep(0, 1, (t - .5f) / .25f)) : Mathf.Lerp(.72f, .5f, (.5f - t) / .25f));
         }
         // Rounded rectangle, optional outline or soft blurred edge.
-        static Sprite ProShape(int size, float radius, float line, float blur)
+        internal static Sprite ProShape(int size, float radius, float line, float blur)
         {
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
             var pixels = new Color32[size * size]; float half = size * .5f, reach = half - blur - radius;
@@ -487,7 +568,7 @@ namespace FLH27
         }
         void DestroyProArt()
         {
-            foreach (var sprite in new[] { proRound, proRing, proPill, proPillRing, proShadow, proWash, proFade, proGlow })
+            foreach (var sprite in new[] { proRound, proRing, proPill, proPillRing, proShadow, proWash, proFade, proGlow, proVeil })
                 if (sprite != null) { Destroy(sprite.texture); Destroy(sprite); }
         }
     }

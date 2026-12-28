@@ -11,6 +11,8 @@ namespace FLH27
         Canvas canvas;
         BoxCollider mapHitbox;
         Text mapTitle;
+        Image mapField, mapIcon;
+        bool pro;
         RawImage floorArtwork;
         GameObject fallbackArtwork;
         CampusCatalog catalog;
@@ -38,6 +40,7 @@ namespace FLH27
         bool hasFloorPlan;
         float lastHeadYaw = 90f;
         const float MapWidth = 235, MapHeight = 340;
+        const int TitleFontSize = 17;
 
         void Start()
         {
@@ -47,6 +50,7 @@ namespace FLH27
             canvas = root.GetComponent<Canvas>(); canvas.sortingOrder = 15;
             var panel = Rect("Walkway map panel", root.transform, new Vector2(255, 390));
             var panelImage = panel.gameObject.AddComponent<Image>(); panelImage.sprite = roundedSprite;
+            pro = viewer.professionalLook;
             panelImage.type = Image.Type.Sliced; panelImage.color = new Color(.025f, .055f, .105f, .97f); panelImage.raycastTarget = true;
             var mapButton = panel.gameObject.AddComponent<Button>();
             mapButton.targetGraphic = panelImage; mapButton.transition = Selectable.Transition.None;
@@ -60,7 +64,7 @@ namespace FLH27
             label.anchoredPosition = new Vector2(0, 172);
             var text = mapTitle = label.gameObject.AddComponent<Text>();
             text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); text.text = "BLOCK F  /  FLOOR 1    ⛶";
-            text.fontSize = 17; text.fontStyle = FontStyle.Bold; text.alignment = TextAnchor.MiddleCenter; text.color = new Color(.94f, .98f, 1); text.raycastTarget = false;
+            text.fontSize = TitleFontSize; text.fontStyle = FontStyle.Bold; text.alignment = TextAnchor.MiddleCenter; text.color = new Color(.94f, .98f, 1); text.raycastTarget = false;
             var imageRect = Rect("Virtual walkway map", panel, new Vector2(MapWidth, MapHeight));
             imageRect.anchoredPosition = new Vector2(0, -13);
             imageRect.gameObject.AddComponent<RectMask2D>();
@@ -68,7 +72,7 @@ namespace FLH27
             field.color = new Color(.045f, .105f, .17f); field.raycastTarget = false;
             var plan = Rect("Floor plan", imageRect, new Vector2(180, MapHeight));
             floorArtwork = plan.gameObject.AddComponent<RawImage>();
-            floorArtwork.raycastTarget = false;
+            floorArtwork.raycastTarget = false; mapField = field;
             if (Resources.Load<Texture2D>("Campus/Floor1/WalkwayMapOverview") == null)
             {
                 var fallback = Rect("Block F Floor 1 fallback", imageRect, imageRect.sizeDelta);
@@ -99,7 +103,21 @@ namespace FLH27
             var shadow = dot.gameObject.AddComponent<Shadow>(); shadow.effectColor = new Color(0, .12f, .25f, .8f);
             shadow.effectDistance = new Vector2(1, -1);
             markerArrow = dot; arrowShadow = shadow; MakePlanArrow();
+            if (pro) MakePolished(panel, panelImage, border);
             ConfigureMode(); root.SetActive(false);
+        }
+        // The same card, fonts and buttons as the menu. The plan, its size and the arrow are unchanged.
+        void MakePolished(RectTransform panel, Image panelImage, Outline border)
+        {
+            border.enabled = false; panelImage.enabled = true; panelImage.color = Color.clear;
+            var surface = FLHStyle.Surface("Map card", panel, 0, 0, 255, 390, 20);
+            surface.SetSiblingIndex(0); panel.Find("Shadow").SetSiblingIndex(0);
+            mapTitle.font = FLHStyle.Title; mapTitle.fontStyle = FontStyle.Normal; mapTitle.color = FLHStyle.Ink;
+            mapTitle.alignment = TextAnchor.MiddleLeft; mapTitle.rectTransform.anchoredPosition = new Vector2(4, 172);
+            var button = FLHStyle.Box("Map size button", panel, 217, 8, 28, 28, FLHStyle.Pill, 14);
+            mapIcon = FLHStyle.Rect("Icon", button.transform, 7, 7, 14, 14).gameObject.AddComponent<Image>();
+            mapIcon.color = FLHStyle.Ink; mapIcon.raycastTarget = false;
+            panel.gameObject.AddComponent<FLHButtonGlow>().Initialize(viewer, panel.GetComponent<Button>(), button, FLHStyle.Pill, FLHStyle.Blue);
         }
         // White plans need a deeper blue arrow with a white edge; the dark Block F map keeps its cyan one.
         void MakePlanArrow()
@@ -175,10 +193,16 @@ namespace FLH27
             var panel = (RectTransform)rect.GetChild(0);
             configuredVR = viewer.IsVR;
             mapHitbox.enabled = viewer.IsVR;
-            panel.localScale = Vector3.one * (maximized ? 2f : 1f);
+            float mapScale = maximized ? 2f : 1f;
+            panel.localScale = Vector3.one * mapScale;
+            // Rasterise the title at its final size; the panel's scale would only stretch small letters.
+            mapTitle.fontSize = Mathf.RoundToInt(TitleFontSize * mapScale);
+            mapTitle.rectTransform.sizeDelta = new Vector2(235, 35) * mapScale;
+            mapTitle.rectTransform.localScale = Vector3.one / mapScale;
             if (viewer.IsVR)
             {
                 canvas.renderMode = RenderMode.WorldSpace; canvas.worldCamera = viewer.viewCamera;
+                canvas.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 2; // Sharper text in the headset.
                 rect.SetParent(viewer.viewCamera.transform, false); rect.sizeDelta = new Vector2(255, 390);
                 panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(.5f, .5f); panel.anchoredPosition = Vector2.zero;
                 rect.localScale = Vector3.one * .0018f; rect.localPosition = maximized ? new Vector3(0, 0, 2.3f) : new Vector3(.63f, .22f, 2.3f);
@@ -203,6 +227,14 @@ namespace FLH27
         }
         void UpdateMapTitle()
         {
+            if (pro)
+            {
+                // "BLOCK A / FLOOR 3" reads as "Block A · Floor 3" next to the menu titles.
+                mapTitle.text = System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(
+                    mapHeading.ToLowerInvariant().Replace("  /  ", " · ").Replace(" / ", " · "));
+                mapIcon.sprite = maximized ? FLHStyle.CloseIcon : FLHStyle.ExpandIcon;
+                return;
+            }
             mapTitle.text = mapHeading + (maximized ? "   ×" : "   ⛶");
         }
         static int WalkwayFloor(string id)
@@ -247,6 +279,9 @@ namespace FLH27
                 floorArtwork.rectTransform.sizeDelta = currentFloor > 0 ? new Vector2(180, MapHeight) : artSize * fit;
             }
             if (fallbackArtwork != null) fallbackArtwork.SetActive(currentFloor == 1 && !hasFloorPlan);
+
+            // One clean white sheet behind the white plans instead of dark bars beside them.
+            if (pro) mapField.color = hasFloorPlan && currentFloor == 0 ? Color.white : new Color(.045f, .105f, .17f);
 
             // The white plans follow FLHMapRoute; the dark Block F map follows its own calibration below.
             route = currentFloor == 0 && hasFloorPlan && arrowOnFloorPlans ? FLHMapRoute.Find(locationId) : null;

@@ -27,6 +27,7 @@ namespace FLH27
         {
             var rt = R(name,parent,x,y,w,h);
             var surface = rt.gameObject.AddComponent<FLHGlassCard>(); surface.raycastTarget = false;
+            if (pro) surface.SetModern(true, 22);
             return rt;
         }
 
@@ -36,6 +37,7 @@ namespace FLH27
             var rt = ControlsSurface(label,parent,x,y,w,h);
             var button = rt.gameObject.AddComponent<Button>(); button.targetGraphic = rt.GetComponent<FLHGlassCard>();
             button.transition = Selectable.Transition.None; button.onClick.AddListener(action);
+            if (pro) rt.GetComponent<FLHGlassCard>().SetModern(true, h * .5f, true);
             T(label,rt,12,0,w-24,h,size,ink,true,TextAnchor.MiddleCenter);
             Bind(rt,button);
             rt.gameObject.AddComponent<FLHControlsHover>().Initialize(viewer,button);
@@ -107,7 +109,8 @@ namespace FLH27
             var select = ControlsSurface("Point and select guide", body, 56, 522, 1168, 64);
             T("RIGHT TRIGGER", select, 24, 0, 215, 64, 22, blue, true, TextAnchor.MiddleLeft);
             T("Point at a button, then squeeze the trigger to select.", select, 255, 0, 885, 64, 22, ink, false, TextAnchor.MiddleLeft);
-            ControlsButton("Got it  ·  Back to tour menu", body, 430, 638, 420, 56, () => CloseControlsAnimated(true), 20);
+            var done = ControlsButton("Got it  ·  Back to tour menu", body, 430, 638, 420, 56, () => CloseControlsAnimated(true), 20);
+            if (pro) done.GetComponent<FLHGlassCard>().SetModern(true, 28, true, true);
             controlsReveal.Show();
         }
 

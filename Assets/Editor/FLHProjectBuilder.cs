@@ -270,7 +270,15 @@ namespace FLH27.Editor
                 importer.GetSourceTextureWidthAndHeight(out int sourceWidth, out int sourceHeight);
                 importer.maxTextureSize = Mathf.Max(4096, Mathf.NextPowerOfTwo(Mathf.Max(sourceWidth, sourceHeight)));
                 importer.npotScale = TextureImporterNPOTScale.None;
-                importer.mipmapEnabled = false; importer.wrapMode = TextureWrapMode.Clamp;
+                // Floor plans are shown much smaller than their source, so they need mipmaps to stay readable.
+                string assetName = Path.GetFileNameWithoutExtension(file);
+                bool floorPlan = assetName.EndsWith("Plan") || file.Replace('\\', '/').Contains("/GroupTours/Plans/");
+                importer.mipmapEnabled = floorPlan; importer.wrapMode = TextureWrapMode.Clamp;
+                if (floorPlan)
+                {
+                    importer.mipmapFilter = TextureImporterMipFilter.KaiserFilter;
+                    importer.filterMode = FilterMode.Trilinear; importer.mipMapBias = -.5f;
+                }
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
                 importer.SaveAndReimport();
             }
