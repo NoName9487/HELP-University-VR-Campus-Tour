@@ -16,24 +16,36 @@
 
 An interactive **360° VR campus tour** of **HELP University (Subang 2 Campus)** built in **Unity 6** with **C#**, **ShaderLab**, and **Insta360 X5** footage—running locally on a laptop and streamed live to **Meta Quest 3** via **USB-C (Meta Quest Link)** with zero Wi-Fi required.
 
-[Preview](#preview) · [Overview](#overview--objectives) · [Features](#key-features) · [Tech Stack](#tech-stack) · [Structure](#repository-structure) · [Setup](#getting-started) · [Team](#team)
+[Preview](#preview) · [What's New](#whats-new) · [Overview](#overview--objectives) · [Features](#key-features) · [Tech Stack](#tech-stack) · [Structure](#repository-structure) · [Setup](#getting-started) · [Team](#team)
 
 </div>
 
 
 ## Preview
 <img width="100%" alt="Welcome screen with the HELP University Subang 2 campus" src="docs/images/01-welcome.jpg" />
-<img width="100%" alt="Campus map with five blocks to choose from" src="docs/images/02-campus-map.jpg" />
-<img width="100%" alt="Block A floor selection" src="docs/images/03-block-a-floors.jpg" />
-<img width="100%" alt="Places to explore on the Block A ground floor" src="docs/images/04-block-a-places.jpg" />
+<img width="100%" alt="Campus map with sliding block cards" src="docs/images/02-campus-map.jpg" />
+<img width="100%" alt="Block A floor selection with sliding cards" src="docs/images/03-block-a-floors.jpg" />
+<img width="100%" alt="Sliding cards for places on the Block A ground floor" src="docs/images/04-block-a-places.jpg" />
 <img width="100%" alt="360 tour inside the FLH 2.7 lecture room in Block F" src="docs/images/09-classroom-flh27.jpg" />
-<img width="100%" alt="Campus facilities page" src="docs/images/06-facilities.jpg" />
+<img width="100%" alt="Campus facilities page with eight photo cards" src="docs/images/06-facilities.jpg" />
 <img width="100%" alt="Gym Room details page" src="docs/images/07-facility-gym.jpg" />
 <img width="100%" alt="360 tour of the Block A rooftop garden with floor map" src="docs/images/08-tour-rooftop.jpg" />
 
+## What's New
 
+**28 December 2026**
 
+- **One design for the whole tour:** The opening screen, menus, door pop-ups and floor maps now share the same colours, fonts and shapes.
+- **Sliding cards:** The block, floor and place pages show one large card in the middle, with round buttons to move left and right.
+- **New Facilities menu:** Eight photo cards, and a new details page for each facility.
+- **Library stairs:** In Block A, visitors can go between Library Floor 1 and Library Floor 2 from inside the tour.
+- **Sharper floor maps:** Room names on the small map are easier to read.
+- **Student Lounge tour:** The Student Lounge facility now opens a 360° tour. It uses the Student Lounge Walkway video for now.
+- **Real Room menu background (optional, off by default):** Shows the user's real surroundings behind the menu in the headset.
 
+> The new design has been checked on a computer. It has not been tested on a real Meta Quest 3 yet.
+
+**Coming next:** 360° videos for the Sports Facility, Swimming Pool, Field and Block D, and a new video for the Student Lounge.
 
 ## Overview & Objectives
 
@@ -41,7 +53,7 @@ Navigating a multi-building university campus for the first time can be disorien
 
 | Coverage | Engine | Capture | Deployment |
 | :---: | :---: | :---: | :---: |
-| **Full University Campus** | **Unity 6** | **Insta360 X5** | **Local PCVR (USB-C / Quest Link)** |
+| **Blocks A, B, F and H** (Block D coming next) | **Unity 6** | **Insta360 X5** | **Local PCVR (USB-C / Quest Link)** |
 
 **Core Objectives**
 
@@ -55,6 +67,7 @@ Navigating a multi-building university campus for the first time can be disorien
 
 - **Real-World 360° Campus Capture** — High-resolution spherical scenes shot on location across **HELP University's** buildings, floors, classrooms, offices, and common areas using the **Insta360 X5**, preserving authentic lighting, signage, and spatial layout.
 - **Interactive Spatial Navigation** — Gaze and controller-ready UI hotspots that smoothly transition users between buildings, floors, classrooms, offices, and common spaces without breaking immersion.
+- **Doors and Stairs** — Pop-ups at doors and at the Block A library stairs show room details. Where a 360° video is available, they also let visitors go in and come back out.
 - **Floor Map Overlay & Orientation Cues** — Dedicated in-VR floor map UI and clear location labels that anchor users across multi-building and multi-floor transitions and reduce disorientation for first-time visitors.
 - **Custom Spherical Rendering (`ShaderLab`)** — Tailored **Unity 6** equirectangular video projection shaders and materials designed for clean, comfortable stereoscopic playback inside the headset.
 - **Offline Local Media Pipeline** — Reads `.mp4` tour scenes directly from `Assets/StreamingAssets/`, guaranteeing zero-buffer playback during campus open days and external showcase events.
@@ -82,6 +95,7 @@ HELP-University-VR-Campus-Tour/
 │   └── StreamingAssets/     # Local 360° .mp4 tour videos (excluded from Git via .gitignore)
 ├── BuildSupport/            # Build configuration and supporting assets
 ├── Packages/                # Unity Package Manager manifest and package dependencies
+├── docs/images/             # Pictures used in this README
 ├── ProjectSettings/         # Project, graphics, XR, input, and Meta Quest 3 build settings
 ├── SourceFootage/           # Original Insta360 capture files (local only, excluded via .gitignore)
 ├── .gitignore               # Excludes local videos, Unity cache folders, and private build artifacts
