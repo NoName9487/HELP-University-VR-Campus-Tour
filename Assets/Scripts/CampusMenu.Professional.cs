@@ -34,9 +34,11 @@ namespace FLH27
             if (!wanted)
             {
                 for (int i = proUndo.Count - 1; i >= 0; --i) proUndo[i]();
-                proUndo.Clear(); pro = false; return;
+                proUndo.Clear(); pro = false;
+                if (viewer.IsVR) AttachToHead(); else Canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                return;
             }
-            LoadProArt(); pro = true;
+            LoadProArt(); pro = true; ProCanvas(); PlaceInFront();
 
             bool clear = viewer.menuBackground == MenuBackground.RealRoom;
             if (clear)
@@ -113,7 +115,7 @@ namespace FLH27
             if (proShade.sizeDelta == size) return;
             proShade.sizeDelta = size; proShade.anchoredPosition = new Vector2(640 - size.x * .5f, size.y * .5f - 360);
         }
-        void LateUpdate() { if (IsOpen) ProFitShade(); }
+        void LateUpdate() { if (!IsOpen) return; ProFitShade(); if (pro && viewer.IsVR) KeepInView(); }
         void ProTab(Button tab, float x)
         {
             ProPaint(tab.image, proPill, tab.image.color, 64f / 24.5f);
@@ -296,12 +298,6 @@ namespace FLH27
             plate.sizeDelta = new Vector2(width, 34); plate.anchoredPosition = new Vector2(640 - width * .5f, -583);
         }
 
-        // Every facility gets the same large picture card. The 360 label appears by itself once a place has a video.
-        void ProFacilityTiles()
-        {
-            for (int i = page * 8; i < Mathf.Min(Catalog.facilities.Length, page * 8 + 8); ++i)
-                ProFeature(Catalog.facilities[i], 64 + i % 4 * 292, 166 + i % 8 / 4 * 212, 276, 198);
-        }
         void ProSection(string words, float y, Color color)
         {
             var label = T(words, content, 64, y, 400, 20, 14, color, true);

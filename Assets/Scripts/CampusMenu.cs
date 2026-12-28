@@ -96,13 +96,14 @@ namespace FLH27
                 rect.localScale = Vector3.one;
             }
             foreach (var box in Canvas.GetComponentsInChildren<BoxCollider>(true)) box.enabled = viewer.IsVR;
+            ProCanvas();
             ProFitShade();
             if (menuReady) MaybeShowFirstRunControls();
         }
         public void PlaceInFront()
         {
             if (Canvas == null || !viewer.IsVR) return;
-            AttachToHead();
+            if (pro) StandInFront(); else AttachToHead();
         }
         internal void AttachToHead()
         {
@@ -113,8 +114,10 @@ namespace FLH27
         }
         void Open()
         {
+            // Changing page keeps a menu that is already standing in the room where it is.
+            bool standing = pro && IsOpen && Canvas.gameObject.activeSelf;
             IsOpen = true; Canvas.gameObject.SetActive(true);
-            viewer.PauseForMenu(); PlaceInFront();
+            viewer.PauseForMenu(); if (!standing) PlaceInFront();
         }
         public void OpenMap() { Open(); screen = Page.Blocks; page = 0; Draw(); }
         public void OpenFacilities() { Open(); screen = Page.Facilities; page = 0; Draw(); }
@@ -165,6 +168,7 @@ namespace FLH27
         {
             facility = Array.Find(Catalog.facilities, item => item.id == id);
             if (facility == null) return;
+            if (pro) cardChoices[Page.Facilities + "/" + Array.IndexOf(Catalog.facilities, facility) / 8] = facility.name; // Back returns to this one.
             screen = Page.Facility; Draw();
         }
         void Clear()
@@ -191,7 +195,7 @@ namespace FLH27
             mapTab.image.color = facilities ? Color.clear : new Color(.12f,.35f,.57f);
             facilitiesTab.image.color = facilities ? new Color(.12f,.35f,.57f) : Color.clear;
             if (pro) ProTabs(facilities);
-            if (pro && screen != Page.Blocks && screen != Page.Facilities) ControlsButton("‹  Back", content, 1055, screen == Page.Facility ? 106 : 152, 180, screen == Page.Facility ? 44 : 46, Back, 17);
+            if (pro && screen != Page.Blocks && screen != Page.Facilities) ControlsButton("‹  Back", content, 1055, 106, 180, 44, Back, 17);
             else if (screen != Page.Blocks && screen != Page.Facilities) Btn("<  Back", content, 1050, 176, 160, 35, Back, 16);
             if (screen == Page.Blocks)
             {
@@ -248,7 +252,7 @@ namespace FLH27
                     var item = Catalog.facilities[i]; int slot = i%8;
                     Card(item.name, item.description, item.art, FacilityTour(item)?.thumbnail, 64+(slot%4)*290, 219+(slot/4)*180, 276, 166, "", () => ShowFacility(item.id));
                 }
-                Pagination(Catalog.facilities.Length,8); Footer("Select a facility to view its details.");
+                Pagination(Catalog.facilities.Length,8); Footer(pro ? "Choose a small photo to see that facility." : "Select a facility to view its details.");
             }
             else if (pro) ProFacilityPage();
             else

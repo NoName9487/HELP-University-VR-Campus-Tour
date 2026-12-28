@@ -4,8 +4,8 @@ using UnityEngine.UI;
 
 namespace FLH27
 {
-    // Block, floor and place pages of the polished look: one large card in the middle, a smaller one on each side,
-    // and round buttons at the ends that slide to the next block. With three or more cards it goes round.
+    // Block, floor and place pages of the polished look: a curved wall of cards with the large one
+    // in the middle, and round buttons underneath that slide to the next card. With three or more cards it goes round.
     public sealed partial class CampusMenu
     {
         sealed class SliderCard { public string name, words, photo, action, badge; public int art; public Action open; }
@@ -42,8 +42,10 @@ namespace FLH27
             {
                 var item = items[i]; int index = i;
                 var holder = R("Slide - " + item.name, slider.transform, 0, 0, w, h); holder.pivot = new Vector2(.5f, .5f);
+                var plate = ProImage("Wall panel", holder, -22, -64, w + 44, h + 86, proRound, FLHStyle.Night, 36 / 30f);
                 var name = ProTitle(item.name, holder, -50, -50, w + 100, 44, 32, ink, TextAnchor.MiddleCenter); name.name = "Card name";
-                while (name.fontSize > 20 && name.preferredWidth > w + 100) --name.fontSize;
+                name.horizontalOverflow = HorizontalWrapMode.Overflow; // Stays whole at every window size.
+                while (name.fontSize > 20 && name.preferredWidth > w + 10) --name.fontSize;
                 var root = R("Card - " + item.name, holder, 0, 0, w, h);
                 ProImage("Shadow", root, -24, -14, w + 48, h + 48, proShadow, new Color(0, .01f, .03f, .75f));
                 var body = ProImage(item.name, root, 0, 0, w, h, proRound, ProCardColor, 36 / corner); var rt = body.rectTransform;
@@ -70,7 +72,7 @@ namespace FLH27
                 ProFinish(root, rt, button, item.name, ProImage("Card edge", root, 0, 0, w, h, proRing, Color.white, 36 / corner), pill, null,
                     () => { if (!slider.BringToMiddle(index)) item.open(); });
                 focuses[i] = rt.GetComponent<CampusCardFocus>();
-                slider.Add(holder, holder.gameObject.AddComponent<CanvasGroup>(), details, cover, dim);
+                slider.Add(holder, holder.gameObject.AddComponent<CanvasGroup>(), details, cover, dim, plate);
             }
 
             var dots = new Image[items.Length];
@@ -79,22 +81,22 @@ namespace FLH27
             Button before = null, after = null;
             if (items.Length > 1)
             {
-                before = SliderArrow("‹", 36, () => slider.Move(-1)); after = SliderArrow("›", 1176, () => slider.Move(1));
+                before = SliderArrow("‹", 640 - 268 - 27, () => slider.Move(-1)); after = SliderArrow("›", 640 + 268 - 27, () => slider.Move(1));
             }
             slider.Begin(start, middle =>
             {
                 RememberCard(focuses[middle]);
                 if (before != null) { before.gameObject.SetActive(slider.CanMove(-1)); after.gameObject.SetActive(slider.CanMove(1)); }
                 for (int i = 0; i < dots.Length; ++i) if (dots[i] != null) dots[i].color = i == middle ? ProCyan : new Color(.6f, .8f, 1, .16f);
-            }, () => IsOpen && !WelcomeShowing, () => { if (CardEffectsOn) Feedback.Select(); });
+            }, () => IsOpen && !WelcomeShowing, () => viewer.IsVR, () => { if (CardEffectsOn) Feedback.Select(); });
 
             Button SliderArrow(string sign, float x, Action move)
             {
-                const float size = 68, middleY = 379;
-                var button = Btn(sign, slider.transform, x, middleY - size * .5f, size, size, () => { if (CardEffectsOn) Feedback.Select(); move(); }, 40);
+                const float size = 54, middleY = 558;
+                var button = Btn(sign, slider.transform, x, middleY - size * .5f, size, size, () => { if (CardEffectsOn) Feedback.Select(); move(); }, 32);
                 button.navigation = new Navigation { mode = Navigation.Mode.None };
-                button.GetComponentInChildren<Text>().rectTransform.anchoredPosition = new Vector2(0, 4); // Sits in the optical middle.
-                ProImage("Button edge", button.transform, 0, 0, size, size, proPillRing, new Color(.6f, .8f, 1, .2f), 64f / 33.4f);
+                button.GetComponentInChildren<Text>().rectTransform.anchoredPosition = new Vector2(0, 3); // Sits in the optical middle.
+                ProImage("Button edge", button.transform, 0, 0, size, size, proPillRing, new Color(.6f, .8f, 1, .2f), 64f / 26.4f);
                 return button;
             }
         }
